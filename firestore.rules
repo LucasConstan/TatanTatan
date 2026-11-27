@@ -1,0 +1,94 @@
+rules_version = '2';
+
+// Reglas de seguridad de TatanTatan (Cloud Firestore).
+// Se publican desde la consola de Firebase: Firestore Database → Reglas → pegar → Publicar.
+//
+// Modelo: cada grupo es grupos/{gid}, donde gid sale del código del grupo (PBKDF2).
+// Sin el código no se puede encontrar el grupo: listar está prohibido.
+// Nombres y niveles van cifrados con una clave que también sale del código.
+// Cualquiera que tenga el código puede leer y editar su grupo; nada se puede borrar.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function conSesion() {
+      return request.auth != null;
+    }
+
+    function esTexto(x, max) {
+      return x is string && x.size() <= max;
+    }
+
+    function esIdJugador(x) {
+      return x is string && x.matches('^[a-z0-9]{6,32}$');
+    }
+
+    function clavesExactas(d, claves) {
+      return d.keys().hasOnly(claves) && d.keys().hasAll(claves);
+    }
+
+    match /grupos/{gid} {
+      allow get: if conSesion();
+      allow list, delete: if false;
+      allow create: if conSesion()
+        && gid.matches('^[0-9a-f]{64}$')
+        && grupoValido(request.resource.data)
+        && request.resource.data.creado == request.time;
+      allow update: if conSesion()
+        && grupoValido(request.resource.data)
+        && request.resource.data.creado == resource.data.creado;
+
+      function grupoValido(d) {
+        return clavesExactas(d, ['v', 'cifrado', 'creado', 'actualizado'])
+          && d.v == 1
+          && d.cifrado is map
+          && clavesExactas(d.cifrado, ['iv', 'datos'])
+          && esTexto(d.cifrado.iv, 32)
+          && esTexto(d.cifrado.datos, 200000)
+          && d.actualizado == request.time;
+      }
+
+      match /partidos/{pid} {
+        allow read: if conSesion();
+        allow delete: if false;
+        allow create: if conSesion()
+          && partidoValido(request.resource.data)
+          && request.resource.data.creado == request.time;
+        allow update: if conSesion()
+          && partidoValido(request.resource.data)
+          && request.resource.data.creado == resource.data.creado;
+
+        function partidoValido(d) {
+          return clavesExactas(d, ['fecha', 'hora', 'cancha', 'creadoPor', 'creado', 'cancelado', 'equipos'])
+            && d.fecha is string && d.fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && d.hora is string && d.hora.matches('^[0-9]{2}:[0-9]{2}$')
+            && d.cancha in ['5', '7']
+            && esIdJugador(d.creadoPor)
+            && d.cancelado is bool
+            && (d.equipos == null || equiposValidos(d.equipos));
+        }
+
+        function equiposValidos(e) {
+          return e is map
+            && clavesExactas(e, ['a', 'b', 'diferencia', 'armadoPor', 'armadoEn', 'firma'])
+            && e.a is list && e.a.size() <= 30
+            && e.b is list && e.b.size() <= 30
+            && e.diferencia is int
+            && esIdJugador(e.armadoPor)
+            && e.armadoEn is timestamp
+            && esTexto(e.firma, 1500);
+        }
+
+        match /asistencia/{jid} {
+          allow read: if conSesion();
+          allow delete: if false;
+          allow create, update: if conSesion()
+            && jid.matches('^[a-z0-9]{6,32}$')
+            && clavesExactas(request.resource.data, ['voy', 'por', 'en'])
+            && (request.resource.data.voy == null || request.resource.data.voy is bool)
+            && esIdJugador(request.resource.data.por)
+            && request.resource.data.en == request.time;
+        }
+      }
+    }
+  }
+}

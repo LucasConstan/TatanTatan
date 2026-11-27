@@ -291,8 +291,35 @@
   }
 }
 
-/* ===== Grupo ===== */
-.grupo-activo {
+/* ===== Vistas ===== */
+.vista {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vista[hidden] {
+  display: none;
+}
+
+/* Paneles de las vistas de grupo (el modo "lista a mano" mantiene su diseño) */
+.vista:not(#vistaManual) .panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vista:not(#vistaManual) .panel > h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.vista:not(#vistaManual) .panel > .ayuda,
+.vista:not(#vistaManual) .panel > p {
+  margin: 0;
+}
+
+.fila {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -300,15 +327,20 @@
   gap: 8px 12px;
 }
 
-.grupo-nombre {
-  margin: 0;
-  font-size: 18px;
+.btn-link {
+  align-self: center;
+  border: 0;
+  background: none;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 6px;
 }
 
-.grupo-botones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.btn-link:hover {
+  color: var(--texto);
 }
 
 .btn-chico {
@@ -317,21 +349,44 @@
   font-size: 14px;
 }
 
-.aviso-cambios {
-  flex-basis: 100%;
-  order: 3;
+.btn-ancho {
+  width: 100%;
+}
+
+.btn-destacado {
+  background: var(--equipo-b);
+  color: var(--equipo-b-texto);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.aviso {
   margin: 0;
-  padding: 8px 12px;
+  padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(255, 202, 40, 0.18);
+  background: rgba(255, 202, 40, 0.16);
   border: 1px solid rgba(255, 202, 40, 0.6);
   font-size: 14px;
 }
 
-.hay-cambios #btnActualizarGrupo {
-  background: var(--equipo-b);
-  color: var(--equipo-b-texto);
-  border-color: transparent;
+.sin-conexion {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 13px;
+  text-align: center;
+}
+
+.separador {
+  margin: 0;
+  text-align: center;
+  color: var(--texto-suave);
 }
 
 .vacia {
@@ -343,32 +398,253 @@
   color: var(--texto-suave);
 }
 
-/* ===== Publicar (solo con ?publicar) ===== */
-.publicar h2 {
-  margin: 0 0 6px;
-  font-size: 20px;
-}
-
-.campos-publicar {
+/* ===== Crear grupo ===== */
+.form-crear,
+.form-partido {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.campos-publicar .campo {
-  flex: 1 1 180px;
+.form-partido {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.form-partido .ancho {
+  grid-column: 1 / -1;
+}
+
+.etiqueta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.etiqueta .ayuda {
+  font-weight: 400;
+  margin: 0;
+}
+
+.fila-codigo {
+  display: flex;
+  gap: 8px;
+}
+
+.fila-codigo .campo {
+  flex: 1;
   min-width: 0;
 }
 
-.salida {
-  width: 100%;
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 12px;
+textarea.campo {
   resize: vertical;
+  min-height: 120px;
+  font: inherit;
+  font-size: 16px;
 }
 
-.pasos {
-  margin: 12px 0 0;
-  padding-left: 20px;
+.codigo-grande {
+  margin: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 22px;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* ===== Chips (¿Quién sos? y asistencia) ===== */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip.grande {
+  padding: 10px 16px;
+  font-size: 16px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--texto);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.chip.va {
+  background: var(--cesped-1);
+  color: #fff;
+  border-color: #81c784;
+}
+
+.chip.no {
+  background: rgba(229, 57, 53, 0.22);
+  color: #fff;
+  border-color: #ef9a9a;
+}
+
+.chip.pend {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--texto-suave);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.chip.yo {
+  box-shadow: 0 0 0 2px var(--equipo-b);
+}
+
+/* ===== Grupo: selector ===== */
+.selector-boton {
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 0;
+  text-align: left;
+}
+
+.menu-grupos {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--borde-panel);
+  padding-top: 6px;
+}
+
+.opcion-menu {
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  padding: 10px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.opcion-menu:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.opcion-menu.peligro {
+  color: #ef9a9a;
+}
+
+/* ===== Grupo: partido ===== */
+.partido-titulo {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.pregunta {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+
+.respuestas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.resp {
+  min-height: 52px;
+  font-size: 17px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--texto);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.resp.elegido-voy {
+  background: var(--cesped-1);
+  border-color: #a5d6a7;
+  color: #fff;
+}
+
+.resp.elegido-no {
+  background: rgba(229, 57, 53, 0.3);
+  border-color: #ef9a9a;
+  color: #fff;
+}
+
+.cupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cupo-texto {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.barra-cupo {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.barra-cupo span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cesped-1);
+  transition: width 0.3s;
+}
+
+.barra-cupo.lleno span {
+  background: var(--equipo-b);
+}
+
+.grupo-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.grupo-chips h3 {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.botones-chicos {
+  display: flex;
+  gap: 8px;
+}
+
+/* ===== Sin grupo ===== */
+.barra-manual {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+
+.vista:not(#vistaManual) .ayuda {
+  margin: 0;
 }
