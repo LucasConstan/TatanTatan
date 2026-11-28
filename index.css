@@ -1,45 +1,191 @@
-/* ===== Menú principal ===== */
+/* ===== Menú principal: estilo "Estadio" =====
+   Foto de la cancha a pantalla completa, despejada arriba y oscura abajo;
+   título condensado y los dos botones a mano del pulgar. */
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("comun/fuentes/barlow-condensed-800.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
 
 .home {
-  --overlay: linear-gradient(180deg, rgba(10, 16, 12, 0.15), rgba(10, 16, 12, 0.65));
+  --noche: 7, 18, 11;
+  --overlay: linear-gradient(
+    180deg,
+    rgba(var(--noche), 0.45) 0%,
+    rgba(var(--noche), 0.08) 28%,
+    rgba(var(--noche), 0.55) 55%,
+    rgba(var(--noche), 0.94) 100%
+  );
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  text-align: center;
+  background-color: rgb(var(--noche));
+}
+
+.home::before {
+  background-position: center, 50% 30%;
 }
 
 .home-container {
+  flex: 1;
   width: 100%;
-  max-width: 340px;
+  max-width: 440px;
+  padding-block: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
 }
 
-.home h1 {
-  margin: 0 0 28px;
-  font-size: clamp(34px, 11vw, 52px);
+/* ===== Marca ===== */
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.logo line,
+.logo circle {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.logo text {
+  fill: #fff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 1px;
-  text-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+}
+
+.volanta {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ===== Título y botones ===== */
+.home-pie {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.titulo {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  font-weight: 800;
+  font-size: clamp(64px, 21.5vw, 104px);
+  line-height: 0.86;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+}
+
+.titulo span:last-child {
+  color: #a5d6a7;
 }
 
 .botones {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+
+.btn-menu {
+  display: flex;
+  align-items: center;
   gap: 14px;
+  min-height: 60px;
+  padding: 0 18px;
+  border-radius: 16px;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.15s, background-color 0.15s, box-shadow 0.15s;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.btn-principal {
-  width: 100%;
-  min-height: 56px;
-  font-size: 18px;
+.btn-menu span {
+  flex: 1;
 }
 
-.btn-principal:hover {
-  transform: scale(1.03);
+.btn-menu svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.btn-menu .flecha {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.2;
+}
+
+.btn-menu.principal {
+  background: #fff;
+  color: var(--verde);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.btn-menu.principal:hover {
+  background: #f1f8e9;
+}
+
+.btn-menu.secundario {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  color: #fff;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.btn-menu.secundario:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.btn-menu:active {
+  transform: scale(0.98);
+}
+
+.instalar {
+  align-self: center;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.8);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .ayuda-ios {
-  margin: 20px 0 0;
+  margin: 0;
   font-size: 14px;
+  line-height: 1.45;
+  text-align: center;
   color: var(--texto-suave);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
