@@ -20,105 +20,147 @@
 
   <main class="contenedor">
 
-    <section class="panel grupo" aria-label="Grupo">
-      <form id="formGrupo" class="fila-agregar">
-        <input id="codigoGrupo" class="campo" placeholder="Código del grupo" autocomplete="off"
-               autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-label="Código del grupo">
-        <button type="submit" class="btn">Cargar</button>
-      </form>
+    <p id="sinConexion" class="sin-conexion" hidden>Sin conexión: ves lo último guardado y lo que cambies se envía cuando vuelva la señal.</p>
 
-      <div id="grupoActivo" class="grupo-activo" hidden>
-        <p class="grupo-nombre">👥 <strong id="nombreGrupo"></strong></p>
-        <p id="avisoCambios" class="aviso-cambios" hidden>La lista del grupo cambió.</p>
-        <div class="grupo-botones">
-          <button type="button" id="btnActualizarGrupo" class="btn btn-secundario btn-chico"
-                  title="Reemplaza jugadores y niveles por los de la lista del grupo">Traer lista del grupo</button>
-          <button type="button" id="btnSalirGrupo" class="btn btn-secundario btn-chico">Salir del grupo</button>
-        </div>
-      </div>
+    <!-- ===== Inicio: sin grupo elegido ===== -->
+    <section id="vistaInicio" class="vista" hidden>
+      <p id="avisoInicio" class="aviso" hidden></p>
+      <section class="panel">
+        <h2>Unirme a un grupo</h2>
+        <p class="ayuda">Poné el código que te pasaron, o tocá el link que mandaron al grupo.</p>
+        <form id="formUnirse" class="fila-agregar">
+          <input id="codigoUnirse" class="campo" placeholder="Código del grupo" autocomplete="off"
+                 autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-label="Código del grupo">
+          <button type="submit" class="btn">Entrar</button>
+        </form>
+      </section>
+      <p class="separador">o</p>
+      <button type="button" id="btnIrCrear" class="btn btn-grande">+ Crear grupo nuevo</button>
+      <button type="button" id="btnIrManual" class="btn-link">Usar sin grupo (lista a mano)</button>
     </section>
 
-    <section class="panel opciones" aria-label="Opciones del partido">
-      <div class="segmentado" role="radiogroup" aria-label="Tipo de cancha">
-        <label><input type="radio" name="cancha" value="5"><span>Cancha de 5</span></label>
-        <label><input type="radio" name="cancha" value="7"><span>Cancha de 7</span></label>
-      </div>
-
-      <label class="interruptor">
-        <input type="checkbox" id="equilibrar">
-        <span>Equilibrar por nivel</span>
-      </label>
+    <!-- ===== Crear grupo ===== -->
+    <section id="vistaCrear" class="vista" hidden>
+      <section class="panel">
+        <h2>Crear grupo</h2>
+        <form id="formCrear" class="form-crear">
+          <label class="etiqueta">Nombre del grupo
+            <input id="crearNombre" class="campo" placeholder="Ej.: Los del jueves" maxlength="40" autocomplete="off">
+          </label>
+          <label class="etiqueta">Código
+            <span class="fila-codigo">
+              <input id="crearCodigo" class="campo" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60">
+              <button type="button" id="btnOtroCodigo" class="btn btn-secundario" aria-label="Sugerir otro código">🎲</button>
+            </span>
+            <span class="ayuda">Lo vas a compartir con el grupo. Podés poner uno tuyo (mínimo 10 caracteres).</span>
+          </label>
+          <label class="etiqueta">Jugadores
+            <textarea id="crearJugadores" class="campo" rows="7" placeholder="Uno por renglón. Podés pegar la lista de WhatsApp."></textarea>
+          </label>
+          <div class="acciones">
+            <button type="button" id="btnCancelarCrear" class="btn btn-secundario">Cancelar</button>
+            <button type="submit" class="btn">Crear grupo</button>
+          </div>
+        </form>
+      </section>
     </section>
 
-    <section class="panel" aria-labelledby="tituloJugadores">
-      <div class="panel-titulo">
-        <h2 id="tituloJugadores">Jugadores</h2>
-        <span id="contador" class="contador" aria-live="polite"></span>
-      </div>
-
-      <p id="ayudaNivel" class="ayuda">Nivel: 1 = flojo · 5 = crack. Solo se usa para emparejar.</p>
-
-      <ul id="lista" class="lista-jugadores"></ul>
-      <p id="listaVacia" class="vacia" hidden>Ingresá el código de tu grupo o agregá jugadores a mano.</p>
-
-      <form id="formAgregar" class="fila-agregar">
-        <input id="nuevoJugador" class="campo" placeholder="Agregar jugador" autocomplete="off"
-               maxlength="24" enterkeyhint="done" aria-label="Nombre del jugador nuevo">
-        <button type="submit" class="btn">Agregar</button>
-      </form>
-    </section>
-
-    <button type="button" id="btnDividir" class="btn btn-grande">⚽ Armar equipos</button>
-
-    <section id="resultado" class="panel resultado" hidden aria-live="polite" aria-label="Equipos">
-      <div class="equipos">
-        <div class="equipo equipo-a">
-          <h2>Equipo 1 <span class="cantidad" id="cantidadA"></span></h2>
-          <ul id="grupoA"></ul>
-        </div>
-        <div class="equipo equipo-b">
-          <h2>Equipo 2 <span class="cantidad" id="cantidadB"></span></h2>
-          <ul id="grupoB"></ul>
-        </div>
-      </div>
-
-      <p id="diferencia" class="diferencia"></p>
-
-      <div class="acciones">
-        <button type="button" id="btnCompartir" class="btn btn-secundario">📤 Compartir</button>
-        <button type="button" id="btnCancha" class="btn">📋 Ver en la cancha</button>
-      </div>
-    </section>
-
-    <section id="panelPublicar" class="panel publicar" hidden aria-labelledby="tituloPublicar">
-      <h2 id="tituloPublicar">Publicar lista del grupo</h2>
-      <p class="ayuda">Usa la lista de esta página: jugadores, niveles, quién juega y cancha.</p>
-      <form id="formPublicar" class="campos-publicar">
-        <input id="pubNombre" class="campo" placeholder="Nombre del grupo" autocomplete="off" aria-label="Nombre del grupo">
-        <input id="pubCodigo" class="campo" placeholder="Código" autocomplete="off" autocapitalize="none"
-               spellcheck="false" aria-label="Código del grupo">
-        <button type="submit" class="btn">Generar archivo</button>
-      </form>
-      <div id="pubResultado" hidden>
-        <p id="pubAviso" class="ayuda"></p>
-        <textarea id="pubSalida" class="campo salida" rows="6" readonly aria-label="Contenido de grupos.json"></textarea>
+    <!-- ===== Grupo creado ===== -->
+    <section id="vistaCreado" class="vista" hidden>
+      <section class="panel creado">
+        <h2>✅ Grupo creado</h2>
+        <p>Mandá el link al grupo de WhatsApp: con tocarlo ya entran.</p>
+        <p class="codigo-grande" id="creadoCodigo"></p>
         <div class="acciones">
-          <button type="button" id="btnCopiarPub" class="btn btn-secundario">📋 Copiar</button>
-          <a class="btn" href="https://github.com/LucasConstan/TatanTatan/edit/main/datos/grupos.json"
-             target="_blank" rel="noopener">Abrir en GitHub</a>
+          <button type="button" id="btnCompartirLink" class="btn">📤 Compartir link</button>
+          <button type="button" id="btnCopiarCodigo" class="btn btn-secundario">Copiar código</button>
         </div>
-        <ol class="ayuda pasos">
-          <li>Copiá el texto.</li>
-          <li>En GitHub, borrá todo el contenido del archivo y pegalo.</li>
-          <li>Tocá <strong>Commit changes</strong>. En un par de minutos les aparece a todos.</li>
-        </ol>
-      </div>
+        <button type="button" id="btnSeguir" class="btn btn-secundario btn-ancho">Seguir</button>
+      </section>
     </section>
+
+    <!-- ===== ¿Quién sos? ===== -->
+    <section id="vistaQuien" class="vista" hidden>
+      <section class="panel">
+        <p class="ayuda" id="quienGrupo"></p>
+        <h2>¿Quién sos?</h2>
+        <div id="quienChips" class="chips"></div>
+        <form id="formMeAgrego" class="fila-agregar">
+          <input id="meAgrego" class="campo" placeholder="No estoy: agregarme" maxlength="24" autocomplete="off" aria-label="Tu nombre">
+          <button type="submit" class="btn btn-secundario">Agregarme</button>
+        </form>
+        <p class="ayuda">Se recuerda en este celu. Sirve para que "Voy" quede a tu nombre.</p>
+      </section>
+    </section>
+
+    <!-- ===== Grupo: partido, equipos y lista (se arma desde grupos.js) ===== -->
+    <section id="vistaGrupo" class="vista" hidden aria-live="polite"></section>
+
+    <!-- ===== Sin grupo: lista a mano ===== -->
+    <div id="vistaManual" class="vista" hidden>
+      <section id="barraManual" class="panel barra-manual">
+        <span>Sin grupo · lista a mano en este celu</span>
+        <button type="button" id="btnSalirManual" class="btn-link">Unirme o crear un grupo</button>
+      </section>
+
+      <section class="panel opciones" aria-label="Opciones del partido">
+        <div class="segmentado" role="radiogroup" aria-label="Tipo de cancha">
+          <label><input type="radio" name="cancha" value="5"><span>Cancha de 5</span></label>
+          <label><input type="radio" name="cancha" value="7"><span>Cancha de 7</span></label>
+        </div>
+
+        <label class="interruptor">
+          <input type="checkbox" id="equilibrar">
+          <span>Equilibrar por nivel</span>
+        </label>
+      </section>
+
+      <section class="panel" aria-labelledby="tituloJugadores">
+        <div class="panel-titulo">
+          <h2 id="tituloJugadores">Jugadores</h2>
+          <span id="contador" class="contador" aria-live="polite"></span>
+        </div>
+
+        <p id="ayudaNivel" class="ayuda">Nivel: 1 = flojo · 5 = crack. Solo se usa para emparejar.</p>
+
+        <ul id="lista" class="lista-jugadores"></ul>
+        <p id="listaVacia" class="vacia" hidden>Agregá a los que juegan.</p>
+
+        <form id="formAgregar" class="fila-agregar">
+          <input id="nuevoJugador" class="campo" placeholder="Agregar jugador" autocomplete="off"
+                 maxlength="24" enterkeyhint="done" aria-label="Nombre del jugador nuevo">
+          <button type="submit" class="btn">Agregar</button>
+        </form>
+      </section>
+
+      <button type="button" id="btnDividir" class="btn btn-grande">⚽ Armar equipos</button>
+
+      <section id="resultado" class="panel resultado" hidden aria-live="polite" aria-label="Equipos">
+        <div class="equipos">
+          <div class="equipo equipo-a">
+            <h2>Equipo 1 <span class="cantidad" id="cantidadA"></span></h2>
+            <ul id="grupoA"></ul>
+          </div>
+          <div class="equipo equipo-b">
+            <h2>Equipo 2 <span class="cantidad" id="cantidadB"></span></h2>
+            <ul id="grupoB"></ul>
+          </div>
+        </div>
+
+        <p id="diferencia" class="diferencia"></p>
+
+        <div class="acciones">
+          <button type="button" id="btnCompartir" class="btn btn-secundario">📤 Compartir</button>
+          <button type="button" id="btnCancha" class="btn">📋 Ver en la cancha</button>
+        </div>
+      </section>
+    </div>
 
   </main>
 
   <script src="../comun/app.js"></script>
-  <script src="grupo.js"></script>
+  <script src="../comun/db.js"></script>
   <script src="Divisor.js"></script>
+  <script src="grupos.js"></script>
 </body>
 </html>

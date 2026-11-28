@@ -1,6 +1,11 @@
 /* Service worker de TatanTatan: permite instalar la app y usarla sin señal.
    Subí VERSION cada vez que agregues o cambies imágenes. */
-const VERSION = 'tatan-v2';
+const VERSION = 'tatan-v3';
+
+// SDK de Firebase (versión fija, igual a la de comun/db.js): se guarda para abrir sin señal.
+const SDK = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(
+  (f) => 'https://www.gstatic.com/firebasejs/13.3.0/' + f
+);
 
 const PRECACHE = [
   './',
@@ -9,11 +14,11 @@ const PRECACHE = [
   './manifest.webmanifest',
   './comun/base.css',
   './comun/app.js',
+  './comun/db.js',
   './Divisor/Divisor.html',
   './Divisor/Divisor.css',
   './Divisor/Divisor.js',
-  './Divisor/grupo.js',
-  './datos/grupos.json',
+  './Divisor/grupos.js',
   './Plantilla/Plantilla.html',
   './Plantilla/Plantilla.css',
   './Plantilla/Plantilla.js',
@@ -44,7 +49,10 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(VERSION)
-      .then((cache) => cache.addAll(PRECACHE))
+      .then((cache) =>
+        // El SDK es "si se puede": si Google no responde, igual se instala lo propio.
+        cache.addAll(PRECACHE).then(() => cache.addAll(SDK).catch(() => {}))
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -65,6 +73,10 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (SDK.includes(url.href)) {
+    event.respondWith(primeroCache(req));
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
   if (req.destination === 'image') {
