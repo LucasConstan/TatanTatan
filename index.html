@@ -4,28 +4,58 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TatanTatan</title>
-  <meta name="description" content="Dividí los equipos y armá la plantilla del partido.">
-  <meta name="theme-color" content="#1b5e20">
+  <meta name="description" content="Confirmá quién va, armá equipos parejos y la plantilla del partido.">
+  <meta name="theme-color" content="#07120b">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="img/favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="preload" href="comun/fuentes/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="comun/base.css">
   <link rel="stylesheet" href="index.css">
 </head>
 <body class="home">
 
   <main class="home-container">
-    <h1>TatanTatan</h1>
+    <div class="marca">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <line x1="2" y1="24" x2="10" y2="24"></line>
+        <line x1="38" y1="24" x2="46" y2="24"></line>
+        <circle cx="24" cy="24" r="14"></circle>
+        <text x="24" y="28.5" text-anchor="middle">TT</text>
+      </svg>
+      <span class="volanta">Fútbol entre amigos</span>
+    </div>
 
-    <nav class="botones" aria-label="Secciones">
-      <a href="Divisor/Divisor.html" class="btn btn-principal">⚖️ Divisor de equipos</a>
-      <a href="Plantilla/Plantilla.html" class="btn btn-principal">📋 Plantilla</a>
-      <button type="button" id="btnInstalar" class="btn btn-secundario" hidden>📲 Instalar app</button>
-    </nav>
+    <div class="home-pie">
+      <h1 class="titulo" aria-label="TatanTatan">
+        <span aria-hidden="true">Tatan</span>
+        <span aria-hidden="true">Tatan</span>
+      </h1>
 
-    <p id="ayudaIOS" class="ayuda-ios" hidden>
-      Para tenerla como app: tocá <strong>Compartir</strong> y después <strong>Agregar a inicio</strong>.
-    </p>
+      <nav class="botones" aria-label="Secciones">
+        <a href="Divisor/Divisor.html" class="btn-menu principal">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v18"></path><path d="M7 21h10"></path><path d="M5 7h14"></path>
+            <path d="M5 7l-3 6a3 3 0 0 0 6 0z"></path><path d="M19 7l-3 6a3 3 0 0 0 6 0z"></path>
+          </svg>
+          <span>Divisor de equipos</span>
+          <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+        <a href="Plantilla/Plantilla.html" class="btn-menu secundario">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="2.5" width="16" height="19" rx="2"></rect><path d="M4 12h16"></path>
+            <circle cx="12" cy="12" r="2.6"></circle><path d="M9 2.5v3h6v-3"></path>
+          </svg>
+          <span>Plantilla</span>
+          <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+        <button type="button" id="btnInstalar" class="instalar" hidden>Instalar la app en este celu</button>
+      </nav>
+
+      <p id="ayudaIOS" class="ayuda-ios" hidden>
+        Para tenerla como app: tocá <strong>Compartir</strong> y después <strong>Agregar a inicio</strong>.
+      </p>
+    </div>
   </main>
 
   <script src="comun/app.js"></script>
