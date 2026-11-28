@@ -11,7 +11,14 @@
   const BASE_SDK = `https://www.gstatic.com/firebasejs/${VERSION_SDK}/`;
 
   // Configuración pública del proyecto (no es secreta: lo que protege los datos son las reglas).
-  const CONFIG = null;
+  const CONFIG = {
+    apiKey: 'AIzaSyAdxWIDkRC2rmGwmPttwCzEdvN2cC1-tFw',
+    authDomain: 'tatantatan.firebaseapp.com',
+    projectId: 'tatantatan',
+    storageBucket: 'tatantatan.firebasestorage.app',
+    messagingSenderId: '574260766683',
+    appId: '1:574260766683:web:f834e5c1e8eeb26d88a9fe',
+  };
 
   // Para pruebas locales: http://localhost…/Divisor.html?emulador
   const EMULADOR =
@@ -48,7 +55,11 @@
       } catch (e) {
         db = fs.getFirestore(aplicacion); // navegador sin IndexedDB: sigue andando, sin copia offline
       }
-      const sesion = auth.getAuth(aplicacion);
+      // Sin el "resolver" de ventanas emergentes: el login anónimo no lo usa y así no se
+      // descarga la librería extra de apis.google.com en cada apertura.
+      const sesion = auth.initializeAuth(aplicacion, {
+        persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence],
+      });
       if (EMULADOR) {
         fs.connectFirestoreEmulator(db, '127.0.0.1', 8080);
         auth.connectAuthEmulator(sesion, 'http://127.0.0.1:9099', { disableWarnings: true });
