@@ -1,6 +1,6 @@
 /* Service worker de TatanTatan: permite instalar la app y usarla sin señal.
    Subí VERSION cada vez que agregues o cambies imágenes. */
-const VERSION = 'tatan-v5';
+const VERSION = 'tatan-v4';
 
 // SDK de Firebase (versión fija, igual a la de comun/db.js): se guarda para abrir sin señal.
 const SDK = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(
@@ -14,7 +14,6 @@ const PRECACHE = [
   './manifest.webmanifest',
   './comun/base.css',
   './comun/app.js',
-  './comun/mudanza.js',
   './comun/db.js',
   './comun/fuentes/barlow-condensed-800.woff2',
   './Divisor/Divisor.html',
