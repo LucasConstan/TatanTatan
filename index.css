@@ -2,14 +2,6 @@
    Foto de la cancha a pantalla completa, despejada arriba y oscura abajo;
    título condensado y los dos botones a mano del pulgar. */
 
-@font-face {
-  font-family: "Barlow Condensed";
-  src: url("comun/fuentes/barlow-condensed-800.woff2") format("woff2");
-  font-weight: 800;
-  font-style: normal;
-  font-display: swap;
-}
-
 .home {
   --noche: 7, 18, 11;
   --overlay: linear-gradient(

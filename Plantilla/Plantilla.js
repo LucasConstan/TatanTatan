@@ -47,6 +47,14 @@
   const form = document.getElementById('formJugador');
   const input = document.getElementById('nombreJugador');
 
+  // Stickers creados por el usuario: la imagen viaja dentro de la ficha (data URL).
+  const MAX_PROPIAS = 12;
+  const MAX_IMAGEN = 400000; // caracteres del data URL
+  const imagenValida = (img) =>
+    typeof img === 'string' &&
+    img.length <= MAX_IMAGEN &&
+    /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(img);
+
   let fichas = cargar();
   let zMax = 1;
 
@@ -58,6 +66,7 @@
     return guardado.fichas.filter((f) => {
       if (!f || typeof f.x !== 'number' || typeof f.y !== 'number') return false;
       if (f.tipo === 'sticker') return Boolean(STICKERS[f.hash]);
+      if (f.tipo === 'propia') return imagenValida(f.img);
       return f.tipo === 'texto' && typeof f.texto === 'string';
     });
   }
@@ -107,11 +116,12 @@
     el.dataset.id = f.id;
     el.tabIndex = 0;
 
-    if (f.tipo === 'sticker') {
-      el.className = 'ficha ficha-sticker' + (STICKERS[f.hash].chico ? ' chico' : '');
-      el.setAttribute('aria-label', 'Sticker');
+    if (f.tipo === 'sticker' || f.tipo === 'propia') {
+      const chico = f.tipo === 'sticker' && STICKERS[f.hash].chico;
+      el.className = 'ficha ficha-sticker' + (chico ? ' chico' : '');
+      el.setAttribute('aria-label', f.tipo === 'propia' ? 'Sticker propio' : 'Sticker');
       const img = document.createElement('img');
-      img.src = rutaSticker(f.hash);
+      img.src = f.tipo === 'propia' ? f.img : rutaSticker(f.hash);
       img.alt = '';
       img.draggable = false;
       el.appendChild(img);
@@ -379,11 +389,14 @@
       ctx.shadowBlur = 8;
       ctx.shadowOffsetY = 3;
 
-      if (f.tipo === 'sticker') {
+      if (f.tipo === 'sticker' || f.tipo === 'propia') {
         const img = cancha.querySelector(`[data-id="${f.id}"] img`);
         if (img && img.complete && img.naturalWidth) {
-          const lado = W * (STICKERS[f.hash].chico ? 0.095 : 0.22);
-          ctx.drawImage(img, cx - lado / 2, cy - lado / 2, lado, lado);
+          const lado = W * (f.tipo === 'sticker' && STICKERS[f.hash].chico ? 0.095 : 0.22);
+          const escala = Math.min(lado / img.naturalWidth, lado / img.naturalHeight);
+          const w = img.naturalWidth * escala;
+          const h = img.naturalHeight * escala;
+          ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
         }
       } else {
         const [fondo, texto] = colores[f.color === 'b' ? 'b' : 'a'];
@@ -466,6 +479,158 @@
   });
 
   document.getElementById('btnExportar').addEventListener('click', exportar);
+
+  // ===== Crear sticker =====
+
+  const hoja = document.getElementById('hojaSticker');
+  const archivo = document.getElementById('archivoSticker');
+  const previa = document.getElementById('previaSticker');
+  const estadoSticker = document.getElementById('estadoSticker');
+  const ayudaForma = document.getElementById('ayudaForma');
+  const chkBorde = document.getElementById('bordeSticker');
+  const inputTexto = document.getElementById('textoSticker');
+  const btnPoner = document.getElementById('btnPonerSticker');
+  let edicion = null; // { prep, opciones, resultado, turno }
+
+  const propiasEnCancha = () => fichas.filter((f) => f.tipo === 'propia').length;
+
+  function mostrarEstado(texto) {
+    estadoSticker.hidden = !texto;
+    estadoSticker.textContent = texto || '';
+  }
+
+  function opcionesActuales() {
+    const forma = (hoja.querySelector('input[name="forma"]:checked') || {}).value || 'tal-cual';
+    return { forma, borde: chkBorde.checked, texto: inputTexto.value };
+  }
+
+  async function redibujar() {
+    if (!edicion) return;
+    const turno = ++edicion.turno;
+    const opciones = opcionesActuales();
+    btnPoner.disabled = true;
+    if (opciones.forma === 'persona' && !edicion.prep.mascara) mostrarEstado('Recortando… (la primera vez tarda un poco más)');
+    try {
+      const c = await TatanSticker.componer(edicion.prep, opciones);
+      if (!edicion || turno !== edicion.turno) return;
+      previa.width = c.width;
+      previa.height = c.height;
+      previa.getContext('2d').drawImage(c, 0, 0);
+      edicion.resultado = c;
+      mostrarEstado('');
+      btnPoner.disabled = false;
+    } catch (e) {
+      if (!edicion || turno !== edicion.turno) return;
+      if (opciones.forma === 'persona') {
+        const sinPersona = e && e.message === 'sin-persona';
+        Tatan.toast(sinPersona ? 'No encontré a nadie en la foto: probá con Círculo' : 'No se pudo recortar (¿sin conexión?). Probá con Círculo');
+        hoja.querySelector('input[value="circulo"]').checked = true;
+        redibujar();
+      } else {
+        mostrarEstado('');
+        Tatan.toast('No se pudo usar esa imagen');
+      }
+    }
+  }
+
+  async function abrirEditor(blob) {
+    if (propiasEnCancha() >= MAX_PROPIAS) {
+      Tatan.toast(`Ya hay ${MAX_PROPIAS} stickers propios: sacá alguno de la cancha`);
+      return;
+    }
+    let prep;
+    try {
+      prep = await TatanSticker.preparar(blob);
+    } catch (e) {
+      Tatan.toast('No se pudo usar esa imagen');
+      return;
+    }
+    edicion = { prep, turno: 0, resultado: null };
+    // Un sticker de WhatsApp ya viene recortado; una foto arranca recortando a la persona.
+    hoja.querySelector(`input[value="${prep.transparente ? 'tal-cual' : 'persona'}"]`).checked = true;
+    chkBorde.checked = !prep.transparente;
+    inputTexto.value = '';
+    ayudaForma.textContent = prep.transparente
+      ? 'La imagen ya tiene el fondo transparente, como los stickers de WhatsApp.'
+      : 'El recorte automático funciona mejor con personas. Para objetos o mascotas, usá Círculo.';
+    hoja.hidden = false;
+    const ctx = previa.getContext('2d');
+    ctx.clearRect(0, 0, previa.width, previa.height);
+    redibujar();
+  }
+
+  function cerrarEditor() {
+    hoja.hidden = true;
+    edicion = null;
+    archivo.value = '';
+    mostrarEstado('');
+  }
+
+  function ponerEnCancha() {
+    if (!edicion || !edicion.resultado) return;
+    const img = TatanSticker.aDataURL(edicion.resultado);
+    if (!imagenValida(img)) {
+      Tatan.toast('El sticker quedó muy pesado. Probá sin texto o con Círculo');
+      return;
+    }
+    const [x, y] = lugarLibre();
+    const f = { id: Tatan.id(), tipo: 'propia', img, x, y };
+    agregar(f);
+    const guardado = Tatan.leer('plantilla');
+    if (!guardado || !guardado.fichas || !guardado.fichas.some((g) => g.id === f.id)) {
+      // no entró en el almacenamiento del celu: no lo dejamos a medias
+      fichas = fichas.filter((g) => g !== f);
+      render();
+      guardar();
+      Tatan.toast('No hay más lugar en este celu: sacá algún sticker de la cancha');
+      return;
+    }
+    cerrarEditor();
+  }
+
+  document.getElementById('btnCrearSticker').addEventListener('click', () => {
+    if (propiasEnCancha() >= MAX_PROPIAS) {
+      Tatan.toast(`Ya hay ${MAX_PROPIAS} stickers propios: sacá alguno de la cancha`);
+      return;
+    }
+    archivo.click();
+  });
+  archivo.addEventListener('change', () => archivo.files[0] && abrirEditor(archivo.files[0]));
+  hoja.querySelectorAll('input[name="forma"]').forEach((r) => r.addEventListener('change', redibujar));
+  chkBorde.addEventListener('change', redibujar);
+  let esperaTexto;
+  inputTexto.addEventListener('input', () => {
+    clearTimeout(esperaTexto);
+    esperaTexto = setTimeout(redibujar, 250);
+  });
+  btnPoner.addEventListener('click', ponerEnCancha);
+  document.getElementById('btnCancelarSticker').addEventListener('click', cerrarEditor);
+  document.getElementById('btnCerrarSticker').addEventListener('click', cerrarEditor);
+  hoja.addEventListener('click', (e) => e.target === hoja && cerrarEditor());
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && !hoja.hidden && cerrarEditor());
+
+  // En la compu: pegar (Ctrl+V) o arrastrar una imagen a la cancha.
+  const imagenDe = (lista) => Array.from(lista || []).find((x) => x.type && x.type.startsWith('image/'));
+  document.addEventListener('paste', (e) => {
+    if (!hoja.hidden || (e.target && e.target.matches && e.target.matches('input, textarea'))) return;
+    const item = imagenDe(e.clipboardData && e.clipboardData.items);
+    if (!item) return;
+    e.preventDefault();
+    abrirEditor(item.getAsFile());
+  });
+  cancha.addEventListener('dragover', (e) => {
+    if (!Array.from(e.dataTransfer.types || []).includes('Files')) return;
+    e.preventDefault();
+    cancha.classList.add('soltando');
+  });
+  cancha.addEventListener('dragleave', () => cancha.classList.remove('soltando'));
+  cancha.addEventListener('drop', (e) => {
+    cancha.classList.remove('soltando');
+    const f = imagenDe(e.dataTransfer.files);
+    if (!f) return;
+    e.preventDefault();
+    abrirEditor(f);
+  });
 
   // ===== Inicio =====
   importarEquipos();

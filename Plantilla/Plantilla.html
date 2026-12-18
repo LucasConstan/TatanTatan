@@ -26,6 +26,12 @@
       <button type="submit" class="btn">Agregar</button>
     </form>
 
+    <button type="button" id="btnCrearSticker" class="btn btn-secundario crear-sticker">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h7l8-8V6a3 3 0 0 0-3-3"></path><path d="M13 21v-5a3 3 0 0 1 3-3h5"></path></svg>
+      Crear sticker
+    </button>
+    <input type="file" id="archivoSticker" accept="image/*" hidden>
+
     <div class="cancha" id="cancha" aria-label="Cancha">
       <div class="area arriba"></div>
       <div class="area abajo"></div>
@@ -41,7 +47,41 @@
 
   <div class="papelera" id="papelera" hidden>🗑️ Soltá acá para borrar</div>
 
+  <!-- ===== Crear sticker ===== -->
+  <div class="hoja-sticker" id="hojaSticker" hidden>
+    <section class="hoja-panel" role="dialog" aria-modal="true" aria-labelledby="tituloSticker">
+      <div class="hoja-cabecera">
+        <h2 id="tituloSticker">Crear sticker</h2>
+        <button type="button" class="cerrar" id="btnCerrarSticker" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="vista-previa">
+        <canvas id="previaSticker" aria-label="Vista previa del sticker"></canvas>
+        <p class="estado" id="estadoSticker" hidden></p>
+      </div>
+
+      <div class="segmentado formas" role="radiogroup" aria-label="Forma">
+        <label><input type="radio" name="forma" value="persona"><span>Recortar persona</span></label>
+        <label><input type="radio" name="forma" value="circulo"><span>Círculo</span></label>
+        <label><input type="radio" name="forma" value="tal-cual"><span>Tal cual</span></label>
+      </div>
+      <p class="ayuda" id="ayudaForma">El recorte automático funciona mejor con personas.</p>
+
+      <div class="opciones-sticker">
+        <label class="interruptor"><input type="checkbox" id="bordeSticker" checked><span>Borde blanco</span></label>
+        <input type="text" id="textoSticker" class="campo" placeholder="Texto (opcional)" maxlength="16"
+               autocomplete="off" enterkeyhint="done" aria-label="Texto del sticker">
+      </div>
+
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" id="btnCancelarSticker">Cancelar</button>
+        <button type="button" class="btn" id="btnPonerSticker">Poner en la cancha</button>
+      </div>
+    </section>
+  </div>
+
   <script src="../comun/app.js"></script>
+  <script src="sticker.js"></script>
   <script src="Plantilla.js"></script>
 </body>
 </html>

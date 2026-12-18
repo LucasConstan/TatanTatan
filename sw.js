@@ -1,6 +1,6 @@
 /* Service worker de TatanTatan: permite instalar la app y usarla sin señal.
    Subí VERSION cada vez que agregues o cambies imágenes. */
-const VERSION = 'tatan-v4';
+const VERSION = 'tatan-v5';
 
 // SDK de Firebase (versión fija, igual a la de comun/db.js): se guarda para abrir sin señal.
 const SDK = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(
@@ -23,6 +23,8 @@ const PRECACHE = [
   './Plantilla/Plantilla.html',
   './Plantilla/Plantilla.css',
   './Plantilla/Plantilla.js',
+  './Plantilla/sticker.js',
+  './Plantilla/modelos/selfie_segmenter.tflite',
   './img/fondo2.jpg',
   './img/favicon-32.png',
   './img/apple-touch-icon.png',
@@ -43,6 +45,8 @@ const PRECACHE = [
   './img/s/1b0432a7547144.webp',
   './img/s/1d440844e73f14.webp',
 ];
+
+const RECORTE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/';
 
 const ESPERA_RED_MS = 3000;
 
@@ -74,7 +78,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (SDK.includes(url.href)) {
+  // Herramienta de recorte de stickers (versión fija): se guarda la primera vez que se usa.
+  if (SDK.includes(url.href) || url.href.startsWith(RECORTE)) {
     event.respondWith(primeroCache(req));
     return;
   }
