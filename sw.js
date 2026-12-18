@@ -1,6 +1,6 @@
 /* Service worker de TatanTatan: permite instalar la app y usarla sin señal.
    Subí VERSION cada vez que agregues o cambies imágenes. */
-const VERSION = 'tatan-v5';
+const VERSION = 'tatan-v6';
 
 // SDK de Firebase (versión fija, igual a la de comun/db.js): se guarda para abrir sin señal.
 const SDK = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(
@@ -30,20 +30,6 @@ const PRECACHE = [
   './img/apple-touch-icon.png',
   './img/icon-192.png',
   './img/icon-512.png',
-  './img/s/02d35cbbbbf96b.webp',
-  './img/s/03b067e501f0f7.webp',
-  './img/s/069b4b17c0ca8a.webp',
-  './img/s/0775a6a49da720.webp',
-  './img/s/0a9cf1004156c6.webp',
-  './img/s/0b2281d1d1ac70.webp',
-  './img/s/0c1b786ce8069c.webp',
-  './img/s/0c78384baf2a9f.webp',
-  './img/s/0ede129a552a35.webp',
-  './img/s/13d72455287a7f.webp',
-  './img/s/1479025b136923.webp',
-  './img/s/18a2d7d80cd701.webp',
-  './img/s/1b0432a7547144.webp',
-  './img/s/1d440844e73f14.webp',
 ];
 
 const RECORTE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/';
