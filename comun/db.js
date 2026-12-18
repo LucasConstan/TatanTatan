@@ -313,7 +313,7 @@
                 const contenido = descifrados.get(cache);
                 if (!contenido) return null;
                 const creado = datos.creado && datos.creado.toMillis ? datos.creado.toMillis() : Date.now();
-                return { id: d.id, nombre: contenido.nombre, img: contenido.img, por: datos.por, creado, pendiente: d.metadata.hasPendingWrites };
+                return { id: d.id, nombre: contenido.nombre, img: contenido.img, chico: contenido.chico === true, por: datos.por, creado, pendiente: d.metadata.hasPendingWrites };
               })
             );
             if (activo) alCambiar(lista.filter(Boolean).sort((a, b) => b.creado - a.creado));
@@ -332,7 +332,9 @@
   async function guardarSticker(gid, clave, sticker, por, alFallar) {
     const c = await iniciar();
     const id = Tatan.id();
-    const cifrado = await cifrar(clave, { nombre: sticker.nombre || '', img: sticker.img });
+    const contenido = { nombre: sticker.nombre || '', img: sticker.img };
+    if (sticker.chico) contenido.chico = true;
+    const cifrado = await cifrar(clave, contenido);
     c.fs
       .setDoc(c.fs.doc(colStickers(c, gid), id), { v: 1, cifrado, por: por || null, creado: c.fs.serverTimestamp() })
       .catch(alFallar || (() => {}));

@@ -1,24 +1,6 @@
 (function () {
   'use strict';
 
-  // Stickers secretos: solo se guardan los hashes de los códigos (ver README).
-  const STICKERS = {
-    '02d35cbbbbf96b': {},
-    '03b067e501f0f7': {},
-    '069b4b17c0ca8a': {},
-    '0775a6a49da720': {},
-    '0a9cf1004156c6': {},
-    '0b2281d1d1ac70': { chico: true },
-    '0c1b786ce8069c': {},
-    '0c78384baf2a9f': {},
-    '0ede129a552a35': {},
-    '13d72455287a7f': {},
-    '1479025b136923': {},
-    '18a2d7d80cd701': {},
-    '1b0432a7547144': {},
-    '1d440844e73f14': {},
-  };
-  const rutaSticker = (hash) => `../img/s/${hash}.webp`;
 
   // Formaciones por cantidad de jugadores, para el equipo de abajo (y en % de la cancha).
   // El primero es el arquero. El equipo de arriba usa las mismas, espejadas.
@@ -65,7 +47,6 @@
     if (!guardado || !Array.isArray(guardado.fichas)) return [];
     return guardado.fichas.filter((f) => {
       if (!f || typeof f.x !== 'number' || typeof f.y !== 'number') return false;
-      if (f.tipo === 'sticker') return Boolean(STICKERS[f.hash]);
       if (f.tipo === 'propia') return imagenValida(f.img);
       return f.tipo === 'texto' && typeof f.texto === 'string';
     });
@@ -92,10 +73,9 @@
   const entre = (v, margen) => Math.min(100 - margen, Math.max(margen, v));
 
   function nuevaFicha(texto, color, x, y) {
-    const hash = Tatan.hash(texto);
-    if (STICKERS[hash]) return { id: Tatan.id(), tipo: 'sticker', hash, x, y };
+    // Un sticker guardado con ese nombre clave aparece en vez de la ficha de texto.
     const guardado = stickerPorNombre(texto);
-    if (guardado) return { id: Tatan.id(), tipo: 'propia', img: guardado.img, x, y };
+    if (guardado) return fichaDeGuardado(guardado, x, y);
     return { id: Tatan.id(), tipo: 'texto', texto: texto.trim().slice(0, 20), color, x, y };
   }
 
@@ -118,12 +98,11 @@
     el.dataset.id = f.id;
     el.tabIndex = 0;
 
-    if (f.tipo === 'sticker' || f.tipo === 'propia') {
-      const chico = f.tipo === 'sticker' && STICKERS[f.hash].chico;
-      el.className = 'ficha ficha-sticker' + (chico ? ' chico' : '');
-      el.setAttribute('aria-label', f.tipo === 'propia' ? 'Sticker propio' : 'Sticker');
+    if (f.tipo === 'propia') {
+      el.className = 'ficha ficha-sticker' + (f.chico ? ' chico' : '');
+      el.setAttribute('aria-label', 'Sticker propio');
       const img = document.createElement('img');
-      img.src = f.tipo === 'propia' ? f.img : rutaSticker(f.hash);
+      img.src = f.img;
       img.alt = '';
       img.draggable = false;
       el.appendChild(img);
@@ -391,10 +370,10 @@
       ctx.shadowBlur = 8;
       ctx.shadowOffsetY = 3;
 
-      if (f.tipo === 'sticker' || f.tipo === 'propia') {
+      if (f.tipo === 'propia') {
         const img = cancha.querySelector(`[data-id="${f.id}"] img`);
         if (img && img.complete && img.naturalWidth) {
-          const lado = W * (f.tipo === 'sticker' && STICKERS[f.hash].chico ? 0.095 : 0.22);
+          const lado = W * (f.chico ? 0.095 : 0.22);
           const escala = Math.min(lado / img.naturalWidth, lado / img.naturalHeight);
           const w = img.naturalWidth * escala;
           const h = img.naturalHeight * escala;
@@ -504,7 +483,7 @@
 
   const limpiarGuardado = (x) =>
     x && typeof x.id === 'string' && imagenValida(x.img)
-      ? { id: x.id, nombre: typeof x.nombre === 'string' ? x.nombre.trim().slice(0, 20) : '', img: x.img, pendiente: Boolean(x.pendiente) }
+      ? { id: x.id, nombre: typeof x.nombre === 'string' ? x.nombre.trim().slice(0, 20) : '', img: x.img, chico: x.chico === true, pendiente: Boolean(x.pendiente) }
       : null;
 
   function stickerPorNombre(texto) {
@@ -557,8 +536,15 @@
       return;
     }
     const [x, y] = lugarLibre();
-    agregar({ id: Tatan.id(), tipo: 'propia', img: g.img, x, y });
+    agregar(fichaDeGuardado(g, x, y));
     verCancha();
+  }
+
+  // "chico": stickers que van más chicos en la cancha (p. ej. una pelota).
+  function fichaDeGuardado(g, x, y) {
+    const f = { id: Tatan.id(), tipo: 'propia', img: g.img, x, y };
+    if (g.chico) f.chico = true;
+    return f;
   }
 
   // Los stickers se crean y eligen debajo de la cancha: al ponerlos, se vuelve a mostrar.
@@ -597,7 +583,7 @@
       TatanDB.borrarSticker(gid, g.id).catch(errorBase);
       Tatan.toast('Sticker borrado del grupo', {
         accion: 'Deshacer',
-        alHacer: () => TatanDB.guardarSticker(gid, clave, { nombre: g.nombre, img: g.img }, yo, errorBase),
+        alHacer: () => TatanDB.guardarSticker(gid, clave, { nombre: g.nombre, img: g.img, chico: g.chico }, yo, errorBase),
       });
       return;
     }
