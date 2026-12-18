@@ -6,7 +6,7 @@ rules_version = '2';
 // Modelo: cada grupo es grupos/{gid}, donde gid sale del código del grupo (PBKDF2).
 // Sin el código no se puede encontrar el grupo: listar está prohibido.
 // Nombres y niveles van cifrados con una clave que también sale del código.
-// Cualquiera que tenga el código puede leer y editar su grupo; nada se puede borrar.
+// Cualquiera que tenga el código puede leer y editar su grupo; solo se pueden borrar stickers.
 service cloud.firestore {
   match /databases/{database}/documents {
 
