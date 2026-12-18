@@ -26,16 +26,25 @@
       <button type="submit" class="btn">Agregar</button>
     </form>
 
+    <div class="cancha" id="cancha" aria-label="Cancha">
+      <div class="area arriba"></div>
+      <div class="area abajo"></div>
+    </div>
+
     <button type="button" id="btnCrearSticker" class="btn btn-secundario crear-sticker">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h7l8-8V6a3 3 0 0 0-3-3"></path><path d="M13 21v-5a3 3 0 0 1 3-3h5"></path></svg>
       Crear sticker
     </button>
     <input type="file" id="archivoSticker" accept="image/*" hidden>
 
-    <div class="cancha" id="cancha" aria-label="Cancha">
-      <div class="area arriba"></div>
-      <div class="area abajo"></div>
-    </div>
+    <section class="bandeja" id="bandeja" aria-labelledby="tituloBandeja" hidden>
+      <div class="bandeja-cabecera">
+        <h2 id="tituloBandeja">Stickers</h2>
+        <button type="button" class="btn-link" id="btnEditarBandeja" hidden>Editar</button>
+      </div>
+      <div class="bandeja-lista" id="bandejaLista"></div>
+      <p class="ayuda bandeja-vacia" id="bandejaVacia" hidden></p>
+    </section>
 
     <p class="ayuda">Arrastrá las fichas · Tocá una para cambiarle el color · Llevala al tacho para borrarla</p>
 
@@ -73,6 +82,13 @@
                autocomplete="off" enterkeyhint="done" aria-label="Texto del sticker">
       </div>
 
+      <div class="opciones-sticker guardar-sticker">
+        <label class="interruptor"><input type="checkbox" id="guardarSticker" checked><span id="textoGuardar">Guardar</span></label>
+        <input type="text" id="nombreSticker" class="campo" placeholder="Nombre clave (opcional)" maxlength="20"
+               autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-label="Nombre clave del sticker">
+      </div>
+      <p class="ayuda" id="ayudaGuardar"></p>
+
       <div class="acciones">
         <button type="button" class="btn btn-secundario" id="btnCancelarSticker">Cancelar</button>
         <button type="button" class="btn" id="btnPonerSticker">Poner en la cancha</button>
@@ -81,6 +97,7 @@
   </div>
 
   <script src="../comun/app.js"></script>
+  <script src="../comun/db.js"></script>
   <script src="sticker.js"></script>
   <script src="Plantilla.js"></script>
 </body>

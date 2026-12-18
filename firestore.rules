@@ -6,7 +6,7 @@ rules_version = '2';
 // Modelo: cada grupo es grupos/{gid}, donde gid sale del código del grupo (PBKDF2).
 // Sin el código no se puede encontrar el grupo: listar está prohibido.
 // Nombres y niveles van cifrados con una clave que también sale del código.
-// Cualquiera que tenga el código puede leer y editar su grupo; nada se puede borrar.
+// Cualquiera que tenga el código puede leer y editar su grupo; solo se pueden borrar stickers.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -45,6 +45,24 @@ service cloud.firestore {
           && esTexto(d.cifrado.iv, 32)
           && esTexto(d.cifrado.datos, 200000)
           && d.actualizado == request.time;
+      }
+
+      // Stickers del grupo: imagen y nombre clave cifrados con la clave del grupo.
+      // Cualquiera del grupo puede subir y borrar; no se editan.
+      match /stickers/{sid} {
+        allow read: if conSesion();
+        allow update: if false;
+        allow delete: if conSesion();
+        allow create: if conSesion()
+          && sid.matches('^[a-z0-9]{6,32}$')
+          && clavesExactas(request.resource.data, ['v', 'cifrado', 'por', 'creado'])
+          && request.resource.data.v == 1
+          && request.resource.data.cifrado is map
+          && clavesExactas(request.resource.data.cifrado, ['iv', 'datos'])
+          && esTexto(request.resource.data.cifrado.iv, 32)
+          && esTexto(request.resource.data.cifrado.datos, 300000)
+          && (request.resource.data.por == null || esIdJugador(request.resource.data.por))
+          && request.resource.data.creado == request.time;
       }
 
       match /partidos/{pid} {
