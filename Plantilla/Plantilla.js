@@ -94,6 +94,8 @@
   function nuevaFicha(texto, color, x, y) {
     const hash = Tatan.hash(texto);
     if (STICKERS[hash]) return { id: Tatan.id(), tipo: 'sticker', hash, x, y };
+    const guardado = stickerPorNombre(texto);
+    if (guardado) return { id: Tatan.id(), tipo: 'propia', img: guardado.img, x, y };
     return { id: Tatan.id(), tipo: 'texto', texto: texto.trim().slice(0, 20), color, x, y };
   }
 
@@ -480,6 +482,187 @@
 
   document.getElementById('btnExportar').addEventListener('click', exportar);
 
+  // ===== Stickers guardados (del grupo o de este celu) =====
+  // Con grupo: se guardan en la base de datos, cifrados, y los ve todo el grupo.
+  // Sin grupo: quedan en este celu.
+
+  const MAX_GUARDADOS = 40;
+  const bandeja = document.getElementById('bandeja');
+  const bandejaLista = document.getElementById('bandejaLista');
+  const bandejaVacia = document.getElementById('bandejaVacia');
+  const btnEditarBandeja = document.getElementById('btnEditarBandeja');
+  let guardados = []; // [{ id, nombre, img, pendiente }]
+  let editandoBandeja = false;
+  let grupo = null; // { codigo, nombre, yo, gid, clave }
+
+  function grupoDeEsteCelu() {
+    const d = Tatan.leer('divisor');
+    if (!d || !Array.isArray(d.grupos)) return null;
+    const g = d.grupos.find((x) => x && typeof x.codigo === 'string' && x.codigo === d.grupoActivo);
+    return g ? { codigo: g.codigo, nombre: String(g.nombre || 'Grupo'), yo: typeof g.yo === 'string' ? g.yo : null } : null;
+  }
+
+  const limpiarGuardado = (x) =>
+    x && typeof x.id === 'string' && imagenValida(x.img)
+      ? { id: x.id, nombre: typeof x.nombre === 'string' ? x.nombre.trim().slice(0, 20) : '', img: x.img, pendiente: Boolean(x.pendiente) }
+      : null;
+
+  function stickerPorNombre(texto) {
+    const clave = Tatan.normalizar(texto);
+    return clave ? guardados.find((g) => g.nombre && Tatan.normalizar(g.nombre) === clave) : null;
+  }
+
+  function renderBandeja() {
+    bandeja.hidden = false;
+    document.getElementById('tituloBandeja').textContent = grupo ? `Stickers de ${grupo.nombre}` : 'Mis stickers (en este celu)';
+    btnEditarBandeja.hidden = !guardados.length;
+    btnEditarBandeja.textContent = editandoBandeja ? 'Listo' : 'Editar';
+    bandejaVacia.hidden = guardados.length > 0;
+    bandejaVacia.textContent = grupo
+      ? 'Los stickers que crees quedan acá para todo el grupo.'
+      : 'Los stickers que crees quedan acá, en este celu.';
+    bandejaLista.replaceChildren(
+      ...guardados.map((g) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sticker-guardado' + (g.pendiente ? ' pendiente' : '');
+        b.dataset.id = g.id;
+        b.setAttribute('aria-label', (editandoBandeja ? 'Borrar sticker ' : 'Poner sticker ') + (g.nombre || ''));
+        b.title = g.pendiente ? 'Se sube cuando haya conexión' : g.nombre || '';
+        const img = document.createElement('img');
+        img.src = g.img;
+        img.alt = '';
+        b.appendChild(img);
+        if (g.nombre) {
+          const n = document.createElement('span');
+          n.className = 'nombre-clave';
+          n.textContent = g.nombre;
+          b.appendChild(n);
+        }
+        if (editandoBandeja) {
+          const x = document.createElement('span');
+          x.className = 'borrar';
+          x.textContent = '✕';
+          x.setAttribute('aria-hidden', 'true');
+          b.appendChild(x);
+        }
+        return b;
+      })
+    );
+  }
+
+  function ponerGuardado(g) {
+    if (propiasEnCancha() >= MAX_PROPIAS) {
+      Tatan.toast(`Ya hay ${MAX_PROPIAS} stickers propios: sacá alguno de la cancha`);
+      return;
+    }
+    const [x, y] = lugarLibre();
+    agregar({ id: Tatan.id(), tipo: 'propia', img: g.img, x, y });
+    verCancha();
+  }
+
+  // Los stickers se crean y eligen debajo de la cancha: al ponerlos, se vuelve a mostrar.
+  function verCancha() {
+    const r = cancha.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) cancha.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  const errorBase = (e) =>
+    Tatan.toast('No se pudo guardar en el grupo' + (e && e.code === 'permission-denied' ? ' (falta actualizar las reglas de Firebase)' : '') + '.');
+
+  function guardarEnBandeja(sticker) {
+    if (guardados.length >= MAX_GUARDADOS) {
+      Tatan.toast(`Ya hay ${MAX_GUARDADOS} stickers guardados: borrá alguno para guardar más`);
+      return;
+    }
+    if (grupo) {
+      TatanDB.guardarSticker(grupo.gid, grupo.clave, sticker, grupo.yo, errorBase).catch(errorBase);
+      return;
+    }
+    const nuevo = { id: Tatan.id(), nombre: sticker.nombre, img: sticker.img };
+    const anterior = guardados;
+    guardados = [nuevo, ...guardados];
+    Tatan.guardar('stickers', guardados.map(({ id, nombre, img }) => ({ id, nombre, img })));
+    const ok = (Tatan.leer('stickers') || []).some((x) => x.id === nuevo.id);
+    if (!ok) {
+      guardados = anterior;
+      Tatan.toast('No hay más lugar en este celu para guardar stickers');
+    }
+    renderBandeja();
+  }
+
+  function borrarGuardado(g) {
+    if (grupo) {
+      const { gid, clave, yo } = grupo;
+      TatanDB.borrarSticker(gid, g.id).catch(errorBase);
+      Tatan.toast('Sticker borrado del grupo', {
+        accion: 'Deshacer',
+        alHacer: () => TatanDB.guardarSticker(gid, clave, { nombre: g.nombre, img: g.img }, yo, errorBase),
+      });
+      return;
+    }
+    const posicion = guardados.indexOf(g);
+    guardados = guardados.filter((x) => x !== g);
+    Tatan.guardar('stickers', guardados.map(({ id, nombre, img }) => ({ id, nombre, img })));
+    renderBandeja();
+    Tatan.toast('Sticker borrado', {
+      accion: 'Deshacer',
+      alHacer: () => {
+        guardados.splice(posicion, 0, g);
+        Tatan.guardar('stickers', guardados.map(({ id, nombre, img }) => ({ id, nombre, img })));
+        renderBandeja();
+      },
+    });
+  }
+
+  bandejaLista.addEventListener('click', (e) => {
+    const b = e.target.closest('.sticker-guardado');
+    const g = b && guardados.find((x) => x.id === b.dataset.id);
+    if (!g) return;
+    if (editandoBandeja) borrarGuardado(g);
+    else ponerGuardado(g);
+  });
+
+  btnEditarBandeja.addEventListener('click', () => {
+    editandoBandeja = !editandoBandeja;
+    renderBandeja();
+  });
+
+  async function iniciarBandeja() {
+    const g = grupoDeEsteCelu();
+    if (g && window.TatanDB && TatanDB.disponible()) {
+      try {
+        const { gid, clave } = await TatanDB.codigoAClave(g.codigo);
+        grupo = { ...g, gid, clave };
+        renderBandeja();
+        let avisado = false;
+        TatanDB.escucharStickers(
+          gid,
+          clave,
+          (lista) => {
+            guardados = lista.map(limpiarGuardado).filter(Boolean).slice(0, MAX_GUARDADOS * 2);
+            if (editandoBandeja && !guardados.length) editandoBandeja = false;
+            renderBandeja();
+          },
+          (e) => {
+            if (avisado) return;
+            avisado = true;
+            Tatan.toast(
+              e && e.code === 'permission-denied'
+                ? 'No se pudieron leer los stickers del grupo (falta actualizar las reglas de Firebase).'
+                : 'No se pudieron cargar los stickers del grupo. Revisá la conexión.'
+            );
+          }
+        );
+        return;
+      } catch (e) {
+        grupo = null; // sin el grupo, quedan los del celu
+      }
+    }
+    guardados = (Tatan.leer('stickers') || []).map(limpiarGuardado).filter(Boolean).slice(0, MAX_GUARDADOS);
+    renderBandeja();
+  }
+
   // ===== Crear sticker =====
 
   const hoja = document.getElementById('hojaSticker');
@@ -550,6 +733,12 @@
     hoja.querySelector(`input[value="${prep.transparente ? 'tal-cual' : 'persona'}"]`).checked = true;
     chkBorde.checked = !prep.transparente;
     inputTexto.value = '';
+    document.getElementById('nombreSticker').value = '';
+    document.getElementById('guardarSticker').checked = true;
+    document.getElementById('textoGuardar').textContent = grupo ? `Guardar en ${grupo.nombre}` : 'Guardar en este celu';
+    document.getElementById('ayudaGuardar').textContent = grupo
+      ? 'Todo el grupo lo va a ver en su Plantilla. Con nombre clave, escribiéndolo aparece el sticker.'
+      : 'Queda en tus stickers para volver a usarlo. Con nombre clave, escribiéndolo aparece el sticker.';
     ayudaForma.textContent = prep.transparente
       ? 'La imagen ya tiene el fondo transparente, como los stickers de WhatsApp.'
       : 'El recorte automático funciona mejor con personas. Para objetos o mascotas, usá Círculo.';
@@ -585,7 +774,11 @@
       Tatan.toast('No hay más lugar en este celu: sacá algún sticker de la cancha');
       return;
     }
+    if (document.getElementById('guardarSticker').checked) {
+      guardarEnBandeja({ nombre: document.getElementById('nombreSticker').value.trim().slice(0, 20), img });
+    }
     cerrarEditor();
+    verCancha();
   }
 
   document.getElementById('btnCrearSticker').addEventListener('click', () => {
@@ -635,4 +828,5 @@
   // ===== Inicio =====
   importarEquipos();
   render();
+  iniciarBandeja();
 })();

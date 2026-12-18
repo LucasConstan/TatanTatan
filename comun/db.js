@@ -290,7 +290,64 @@
     });
   }
 
+  // ===== Stickers del grupo =====
+  const colStickers = (c, gid) => c.fs.collection(c.db, 'grupos', gid, 'stickers');
+  const descifrados = new Map(); // id + iv → contenido ya descifrado
+
+  /** Avisa con la lista de stickers [{ id, nombre, img, por, pendiente }], el más nuevo primero. */
+  function escucharStickers(gid, clave, alCambiar, alFallar) {
+    let cancelar = null;
+    let activo = true;
+    iniciar()
+      .then((c) => {
+        if (!activo) return;
+        cancelar = c.fs.onSnapshot(
+          colStickers(c, gid),
+          { includeMetadataChanges: true },
+          async (snap) => {
+            const lista = await Promise.all(
+              snap.docs.map(async (d) => {
+                const datos = d.data();
+                const cache = d.id + ':' + (datos.cifrado && datos.cifrado.iv);
+                if (!descifrados.has(cache)) descifrados.set(cache, await descifrar(clave, datos.cifrado || {}));
+                const contenido = descifrados.get(cache);
+                if (!contenido) return null;
+                const creado = datos.creado && datos.creado.toMillis ? datos.creado.toMillis() : Date.now();
+                return { id: d.id, nombre: contenido.nombre, img: contenido.img, por: datos.por, creado, pendiente: d.metadata.hasPendingWrites };
+              })
+            );
+            if (activo) alCambiar(lista.filter(Boolean).sort((a, b) => b.creado - a.creado));
+          },
+          alFallar
+        );
+      })
+      .catch(alFallar);
+    return () => {
+      activo = false;
+      if (cancelar) cancelar();
+    };
+  }
+
+  /** Sube un sticker al grupo. Devuelve su id enseguida (sin señal se envía después). */
+  async function guardarSticker(gid, clave, sticker, por, alFallar) {
+    const c = await iniciar();
+    const id = Tatan.id();
+    const cifrado = await cifrar(clave, { nombre: sticker.nombre || '', img: sticker.img });
+    c.fs
+      .setDoc(c.fs.doc(colStickers(c, gid), id), { v: 1, cifrado, por: por || null, creado: c.fs.serverTimestamp() })
+      .catch(alFallar || (() => {}));
+    return id;
+  }
+
+  async function borrarSticker(gid, sid) {
+    const c = await iniciar();
+    return c.fs.deleteDoc(c.fs.doc(colStickers(c, gid), sid));
+  }
+
   window.TatanDB = {
+    escucharStickers,
+    guardarSticker,
+    borrarSticker,
     disponible,
     iniciar,
     codigoAClave,
